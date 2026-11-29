@@ -14,3 +14,4 @@ A dashboard plus CrowdSec agent plus optional NPM bouncer, for a CrowdSec LAPI r
 - Keep container state in bind-mounted folders under ./state/ (or ./data/), never named volumes: folder-based backups such as Unraid's Appdata Backup can't copy named volumes.
 - The dashboard makes no runtime CDN calls. Bundle third-party files in `dashboard/static/vendor/` with their licence and a README credit (d3, fonts), or fetch them at build time against a pinned SHA-256 (the world map, in the Dockerfile).
 - Personal deployment details (addresses, paths, how the real server is updated) go in `CLAUDE.local.md`, which is never committed.
+- A list query that sorts and LIMITs, with a subquery per row, needs an index on its sort column. Without one, SQLite runs the subqueries for every row before sorting, and LIMIT saves nothing. Check `EXPLAIN QUERY PLAN` (no `USE TEMP B-TREE FOR ORDER BY`) on a real-sized database: the test stack's few rows won't show it.
