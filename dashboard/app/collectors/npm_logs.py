@@ -81,12 +81,13 @@ def parse_line(line: str, proxy_host_id=None):
         parse_nginx_time(g["time"]), host, g["method"], g["scheme"], redact_uri(g["uri"])[:2000], int(g["status"]),
         g["upstream"], client, length, g["ua"][:500], g["referer"][:500], g["sentto"],
         int(cloudflare.is_cloudflare_ip(client)), proxy_host_id, geo["country"], geo["lat"], geo["lon"],
+        int(geoip.is_private(client)),
     )
 
 
 INSERT = (
     "INSERT INTO npm_requests(ts,host,method,scheme,path,status,upstream_status,client_ip,bytes,ua,referer,"
-    "sent_to,via_cf,proxy_host_id,country,lat,lon) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    "sent_to,via_cf,proxy_host_id,country,lat,lon,is_lan) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
 )
 
 

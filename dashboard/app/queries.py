@@ -173,12 +173,18 @@ def alerts(q: str, limit: int) -> list[dict]:
     return rows
 
 
-def requests(host, status_f, ip, q, limit, before_id) -> list[dict]:
+def requests(host, status_f, ip, q, limit, before_id, net=None) -> list[dict]:
     where, params = [], []
     if host:
         where.append("host = ?"); params.append(host)
     if ip:
         where.append("client_ip = ?"); params.append(ip)
+    if net:
+        n = net.lower()
+        if n == "lan":
+            where.append("is_lan = 1")
+        elif n == "wan":
+            where.append("is_lan = 0")
     if status_f:
         if len(status_f) == 3 and status_f.endswith("xx") and status_f[0] in "12345":
             lo = int(status_f[0]) * 100
@@ -193,7 +199,7 @@ def requests(host, status_f, ip, q, limit, before_id) -> list[dict]:
         where.append("id < ?"); params.append(before_id)
     params.append(limit)
     return db.all(
-        f"""SELECT id, ts, host, method, path, status, client_ip, bytes, ua, via_cf, country, sent_to
+        f"""SELECT id, ts, host, method, path, status, client_ip, bytes, ua, via_cf, country, sent_to, is_lan
             FROM npm_requests {'WHERE ' + ' AND '.join(where) if where else ''}
             ORDER BY id DESC LIMIT ?""", params)
 

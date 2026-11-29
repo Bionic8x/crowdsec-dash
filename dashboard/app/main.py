@@ -156,7 +156,8 @@ async def api_alerts(request):
 
 async def api_requests(request):
     return j(await run_q(queries.requests, q(request, "host"), q(request, "status"), q(request, "ip"),
-                         q(request, "q"), qint(request, "limit", 200, 1000), qint_opt(request, "before")))
+                         q(request, "q"), qint(request, "limit", 200, 1000), qint_opt(request, "before"),
+                         q(request, "net")))
 
 
 async def api_firewall(request):

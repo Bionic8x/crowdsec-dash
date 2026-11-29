@@ -8,7 +8,6 @@ We download them on startup if missing or older than ~35 days.
 (Attribution "IP geolocation by DB-IP" is shown in the UI footer, as the license asks.)
 """
 import gzip
-import ipaddress
 import logging
 import os
 import shutil
@@ -19,7 +18,7 @@ from functools import lru_cache
 import requests
 
 from . import status
-from .config import settings
+from .config import is_private, settings
 
 log = logging.getLogger("geoip")
 
@@ -30,7 +29,6 @@ except ImportError:  # pragma: no cover - lets the app run (without geo) if the 
 
 _city = None
 _asn = None
-_private = [ipaddress.ip_network(c) for c in settings.lan_cidrs]
 
 FILES = {"city": "dbip-city-lite.mmdb", "asn": "dbip-asn-lite.mmdb"}
 
@@ -91,14 +89,6 @@ def init():
             status.fail("geoip", f"no city database in {settings.geoip_dir}")
     except Exception as e:
         status.fail("geoip", e)
-
-
-def is_private(ip: str) -> bool:
-    try:
-        addr = ipaddress.ip_address(ip)
-    except ValueError:
-        return True
-    return any(addr in n for n in _private)
 
 
 @lru_cache(maxsize=50_000)

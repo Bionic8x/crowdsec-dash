@@ -4,7 +4,9 @@ All settings come from environment variables (set them in docker-compose.yml / .
 Keeping config in one place means every other module just does
 `from .config import settings` and never touches os.environ directly.
 """
+import ipaddress
 import os
+from functools import lru_cache
 
 
 def _bool(name: str, default: bool) -> bool:
@@ -103,3 +105,19 @@ class Settings:
 
 
 settings = Settings()
+
+_LAN_NETS = [ipaddress.ip_network(c, strict=False) for c in settings.lan_cidrs]
+
+
+@lru_cache(maxsize=50_000)
+def is_private(ip: str | None) -> bool:
+    """True if `ip` falls inside LAN_CIDRS (or isn't a valid IP)."""
+    if not ip:
+        return True
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return True
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped:
+        addr = addr.ipv4_mapped
+    return any(addr in n for n in _LAN_NETS)

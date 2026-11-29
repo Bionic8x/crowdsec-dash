@@ -13,7 +13,7 @@ import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
 
-from .config import settings
+from .config import is_private, settings
 
 SCHEMA = """
 -- CrowdSec alerts (one per scenario overflow), mirrored from LAPI
@@ -80,7 +80,8 @@ CREATE TABLE IF NOT EXISTS npm_requests (
     proxy_host_id   INTEGER,
     country         TEXT,
     lat             REAL,
-    lon             REAL
+    lon             REAL,
+    is_lan          INTEGER                 -- client_ip is inside LAN_CIDRS
 );
 CREATE INDEX IF NOT EXISTS idx_npm_ts ON npm_requests(ts);
 CREATE INDEX IF NOT EXISTS idx_npm_ip ON npm_requests(client_ip);
@@ -166,7 +167,42 @@ class DB:
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA synchronous=NORMAL")
         self.conn.executescript(SCHEMA)
+        self._migrate_npm_lan()
         self.lock = threading.Lock()
+
+    def _migrate_npm_lan(self):
+        """Ensure npm_requests.is_lan exists, is indexed, and matches the current LAN_CIDRS."""
+        cols = {r[1] for r in self.conn.execute("PRAGMA table_info(npm_requests)")}
+        added = "is_lan" not in cols
+        if added:
+            self.conn.execute("ALTER TABLE npm_requests ADD COLUMN is_lan INTEGER")
+        else:
+            self.conn.execute("CREATE INDEX IF NOT EXISTS idx_npm_lan ON npm_requests(is_lan)")
+        cidrs_key = ",".join(settings.lan_cidrs)
+        saved = self.conn.execute("SELECT v FROM kv WHERE k = 'lan_cidrs'").fetchone()
+        needs_backfill = (
+            added or not saved or saved[0] != cidrs_key
+            or self.conn.execute("SELECT 1 FROM npm_requests WHERE is_lan IS NULL LIMIT 1").fetchone() is not None
+        )
+        if needs_backfill:
+            ips = [r[0] for r in self.conn.execute("SELECT DISTINCT client_ip FROM npm_requests")]
+            updates = [(flag, ip, flag) for ip in ips for flag in (int(is_private(ip)),)]
+            self.conn.execute("BEGIN")
+            try:
+                if updates:
+                    self.conn.executemany(
+                        "UPDATE npm_requests SET is_lan = ? WHERE client_ip IS ? AND is_lan IS NOT ?",
+                        updates,
+                    )
+                self.conn.execute(
+                    "INSERT INTO kv(k,v) VALUES('lan_cidrs',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+                    (cidrs_key,),
+                )
+                self.conn.execute("COMMIT")
+            except Exception:
+                self.conn.execute("ROLLBACK")
+                raise
+        self.conn.execute("CREATE INDEX IF NOT EXISTS idx_npm_lan ON npm_requests(is_lan)")
 
     # -- reads ------------------------------------------------------------
     def all(self, sql: str, params=()) -> list[dict]:

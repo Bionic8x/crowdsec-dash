@@ -432,11 +432,20 @@ pages.alerts = async (params) => {
 };
 
 pages.traffic = async (params) => {
-  const f = { host: params.get("host") || "", status: params.get("status") || "", ip: params.get("ip") || "", q: params.get("q") || "" };
+  const rawNet = (params.get("net") || "").toLowerCase();
+  const f = {
+    net: rawNet === "lan" || rawNet === "wan" ? rawNet : "",
+    host: params.get("host") || "",
+    status: params.get("status") || "",
+    ip: params.get("ip") || "",
+    q: params.get("q") || "",
+  };
   const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
   const [rows, hosts] = await Promise.all([api(`requests?limit=300&${qs}`), api(`hosts?range=30d`)]);
   view.innerHTML = `
     <div class="card"><h2><form class="filters" id="tf">
+      <span class="seg" id="net" role="group" aria-label="Network filter"><button type="button" data-n="">All</button><button type="button" data-n="wan">WAN</button><button type="button" data-n="lan">LAN</button></span>
+      <input type="hidden" name="net" value="${esc(f.net)}">
       <select name="host"><option value="">All hosts</option>${hosts.filter((h) => h.n).map((h) => `<option ${h.host === f.host ? "selected" : ""}>${esc(h.host)}</option>`).join("")}</select>
       <select name="status">${[["", "Any status"], ["2xx", "2xx"], ["3xx", "3xx"], ["4xx", "4xx"], ["5xx", "5xx"], ["auth", "401/403 (auth)"], ["404", "404"]]
         .map(([v, l]) => `<option value="${v}" ${v === f.status ? "selected" : ""}>${l}</option>`).join("")}</select>
@@ -447,16 +456,25 @@ pages.traffic = async (params) => {
       { h: "When", v: (r) => when(r.ts) },
       { h: "Status", v: (r) => statusCode(r.status) },
       { h: "Client", v: (r) => ipLink(r.client_ip) + (r.via_cf ? ' <span class="badge b-cf" title="This is a Cloudflare edge IP, not the visitor">CF edge</span>' : "") },
-      { h: "", v: (r) => country(r.country) },
+      { h: "", v: (r) => (r.is_lan ? '<span class="badge b-good" title="Private / LAN address (matches LAN_CIDRS)">LAN</span>' : country(r.country)) },
       { h: "Host", v: (r) => esc(r.host) },
       { h: "Request", v: (r) => `<span class="mono">${esc(r.method)} ${esc(r.path.slice(0, 90))}</span>` },
       { h: "User agent", v: (r) => `<span class="muted" title="${esc(r.ua)}">${esc(r.ua.slice(0, 48))}</span>` },
       { h: "Bytes", cls: "num", v: (r) => num(r.bytes) },
     ], rows, "No requests match")}</div>`;
+  const go = (netVal) => {
+    const fd = new FormData($("#tf"));
+    if (netVal !== undefined) fd.set("net", netVal);
+    const p = new URLSearchParams([...fd].filter(([, v]) => v)).toString();
+    location.hash = p ? `#/traffic?${p}` : "#/traffic";
+  };
+  document.querySelectorAll("#net button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.n === f.net);
+    b.onclick = () => go(b.dataset.n);
+  });
   $("#tf").onsubmit = (e) => {
     e.preventDefault();
-    const p = new URLSearchParams([...new FormData(e.target)].filter(([, v]) => v));
-    location.hash = `#/traffic?${p}`;
+    go();
   };
 };
 
