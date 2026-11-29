@@ -58,6 +58,8 @@ CREATE TABLE IF NOT EXISTS decisions (
 );
 CREATE INDEX IF NOT EXISTS idx_decisions_value ON decisions(value);
 CREATE INDEX IF NOT EXISTS idx_decisions_until ON decisions(until);
+CREATE INDEX IF NOT EXISTS idx_decisions_created ON decisions(created_at);  -- Decisions page: newest first, stop at LIMIT
+CREATE INDEX IF NOT EXISTS idx_decisions_alert ON decisions(alert_id);
 
 -- One row per NPM access-log line
 CREATE TABLE IF NOT EXISTS npm_requests (
@@ -83,6 +85,7 @@ CREATE TABLE IF NOT EXISTS npm_requests (
 CREATE INDEX IF NOT EXISTS idx_npm_ts ON npm_requests(ts);
 CREATE INDEX IF NOT EXISTS idx_npm_ip ON npm_requests(client_ip);
 CREATE INDEX IF NOT EXISTS idx_npm_host ON npm_requests(host, ts);
+CREATE INDEX IF NOT EXISTS idx_npm_ip_ts ON npm_requests(client_ip, ts);  -- per-decision "requests after the ban" counts
 
 -- One row per OPNsense filterlog line we kept
 CREATE TABLE IF NOT EXISTS fw_events (
@@ -104,6 +107,7 @@ CREATE TABLE IF NOT EXISTS fw_events (
 );
 CREATE INDEX IF NOT EXISTS idx_fw_ts ON fw_events(ts);
 CREATE INDEX IF NOT EXISTS idx_fw_src ON fw_events(src_ip);
+CREATE INDEX IF NOT EXISTS idx_fw_src_ts ON fw_events(src_ip, ts);  -- per-decision "drops after the ban" counts
 
 -- DNS records from Cloudflare: is a hostname proxied (orange cloud) or DNS-only?
 CREATE TABLE IF NOT EXISTS cf_hosts (
@@ -191,6 +195,20 @@ class DB:
         with self.lock:
             self.conn.execute("BEGIN")
             try:
+                self.conn.executemany(sql, rows)
+                self.conn.execute("COMMIT")
+            except Exception:
+                self.conn.execute("ROLLBACK")
+                raise
+
+    def replace_all(self, table: str, sql: str, rows):
+        """Empty `table` and insert `rows` in one transaction, so readers never see it empty
+        and a failed insert leaves the old rows in place."""
+        rows = list(rows)
+        with self.lock:
+            self.conn.execute("BEGIN")
+            try:
+                self.conn.execute(f"DELETE FROM {table}")
                 self.conn.executemany(sql, rows)
                 self.conn.execute("COMMIT")
             except Exception:

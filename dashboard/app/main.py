@@ -73,6 +73,14 @@ def j(data, code=200):
     return JSONResponse(data, status_code=code)
 
 
+def write_error(e: Exception):
+    """A refused request (bad IP, unknown duration) is the caller's fault: 400. Anything else
+    is the LAPI failing or unreachable: 502, so it doesn't look like a bad request."""
+    if isinstance(e, ValueError):
+        return j({"error": str(e)}, 400)
+    return j({"error": f"LAPI: {e}"}, 502)
+
+
 async def run_q(fn, *args):
     """Queries are blocking sqlite calls; run them off the event loop."""
     return await asyncio.to_thread(fn, *args)
@@ -124,7 +132,7 @@ async def api_status(request):
             "fw_actions": settings.fw_actions, "fw_interfaces": settings.fw_interfaces,
             "cloudflare_token": bool(settings.cf_api_token), "cf_fetch_events": settings.cf_fetch_events,
             "retention_days": settings.retention_days, "allow_write": settings.allow_write,
-            "notifications": notify.enabled(),
+            "ban_durations": settings.ban_durations, "notifications": notify.enabled(),
         },
         "cloudflare_ranges": cloudflare.cf_ranges(),
     })
@@ -184,7 +192,7 @@ async def api_ban(request):
         res = await asyncio.to_thread(lapi.add_ban, body["ip"].strip(), str(body.get("duration") or "4h"),
                                       str(body.get("reason") or ""))
     except Exception as e:
-        return j({"error": str(e)}, 400)
+        return write_error(e)
     try:
         await asyncio.to_thread(lapi.sync_once, False)  # pull the new decision right away
     except Exception as e:  # the ban itself worked; the next regular poll will pick it up
@@ -209,7 +217,7 @@ async def api_unban(request):
         res = await asyncio.to_thread(lapi.delete_decision, int(request.path_params["id"]))
         return j({"ok": True, "result": res})
     except Exception as e:
-        return j({"error": str(e)}, 400)
+        return write_error(e)
 
 
 # ---------------------------------------------------------------------------
@@ -291,6 +299,25 @@ class WriteGuard(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+class SecurityHeaders(BaseHTTPMiddleware):
+    """Headers on every response. No framing (with ALLOW_WRITE=true, a framed page could be
+    clicked into banning or unbanning), no MIME sniffing, and no Referer, so the dashboard's
+    address isn't sent along when you follow a link out to CrowdSec CTI or AbuseIPDB."""
+
+    HEADERS = {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Content-Security-Policy": "frame-ancestors 'none'",
+        "Referrer-Policy": "no-referrer",
+    }
+
+    async def dispatch(self, request, call_next):
+        response = await call_next(request)
+        for k, v in self.HEADERS.items():
+            response.headers.setdefault(k, v)
+        return response
+
+
 # ---------------------------------------------------------------------------
 # background tasks
 # ---------------------------------------------------------------------------
@@ -353,6 +380,7 @@ routes = [
 app = Starlette(
     routes=routes,
     lifespan=lifespan,
-    middleware=[Middleware(HostGuard), Middleware(BasicAuth), Middleware(WriteGuard)],  # outermost first
+    middleware=[Middleware(SecurityHeaders), Middleware(HostGuard), Middleware(BasicAuth),
+                Middleware(WriteGuard)],  # outermost first, so the 401/403/421 refusals get the headers too
     exception_handlers={BadRequest: bad_request},
 )

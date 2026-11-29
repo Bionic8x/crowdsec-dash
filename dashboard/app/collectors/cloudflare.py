@@ -96,6 +96,16 @@ def load_host_cache():
 # ---------------------------------------------------------------------------
 # API calls (run in a thread; requests is blocking)
 # ---------------------------------------------------------------------------
+def _json(r, path: str) -> dict:
+    """Cloudflare answers errors in JSON too (and those messages are the useful ones, such as
+    9109 for a token's IP filter), so read the body first. Only a body that isn't JSON at all,
+    like a 502 page from Cloudflare's edge, falls back to the HTTP status."""
+    try:
+        return r.json()
+    except ValueError:
+        raise RuntimeError(f"Cloudflare API {path}: HTTP {r.status_code}, not a JSON answer") from None
+
+
 def _get(path: str, params=None):
     r = requests.get(
         f"{API}{path}",
@@ -103,7 +113,7 @@ def _get(path: str, params=None):
         params=params or {},
         timeout=30,
     )
-    data = r.json()
+    data = _json(r, path)
     if not data.get("success", False):
         raise RuntimeError(f"Cloudflare API {path}: {data.get('errors')}")
     return data
@@ -129,8 +139,8 @@ def sync_dns():
             if rec["type"] not in ("A", "AAAA", "CNAME"):
                 continue
             rows.append((rec["name"].lower(), z["name"], rec["type"], rec["content"], int(bool(rec.get("proxied"))), now_iso()))
-    db.execute("DELETE FROM cf_hosts")
-    db.executemany(
+    db.replace_all(
+        "cf_hosts",
         "INSERT OR REPLACE INTO cf_hosts(name,zone,record_type,content,proxied,updated_at) VALUES(?,?,?,?,?,?)", rows
     )
     load_host_cache()
@@ -167,7 +177,7 @@ def fetch_events(zones):
             json={"query": GQL, "variables": {"zone": z["id"], "since": since}},
             timeout=30,
         )
-        data = r.json()
+        data = _json(r, "/graphql")
         if data.get("errors"):
             raise RuntimeError(f"GraphQL ({z['name']}): {data['errors'][0].get('message')}")
         zl = (data.get("data") or {}).get("viewer", {}).get("zones") or []

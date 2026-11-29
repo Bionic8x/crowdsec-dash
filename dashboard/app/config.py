@@ -46,7 +46,7 @@ class Settings:
     npm_log_dir = os.environ.get("NPM_LOG_DIR", "/npm-logs")
     npm_log_glob = os.environ.get("NPM_LOG_GLOB", "proxy-host-*_access.log")
     npm_backfill_bytes = _int("NPM_BACKFILL_BYTES", 2_000_000)  # read this much history on first start
-    npm_ignore_hosts = _list("NPM_IGNORE_HOSTS")
+    npm_ignore_hosts = [h.lower() for h in _list("NPM_IGNORE_HOSTS")]  # hosts are compared lowercased
     # query-string parameters whose values are replaced with "REDACTED" before storing (case-insensitive)
     npm_redact_params = [p.lower() for p in _list(
         "NPM_REDACT_PARAMS",

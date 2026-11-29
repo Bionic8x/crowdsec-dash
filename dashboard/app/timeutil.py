@@ -25,20 +25,22 @@ def norm_ts(value: str | None) -> str | None:
     return iso(dt.replace(tzinfo=timezone.utc))
 
 
-_DUR = re.compile(r"(-?\d+(?:\.\d+)?)(h|ms|m|s)")
+_DUR = re.compile(r"(\d+(?:\.\d+)?)(h|ms|m|s)")
 
 
 def parse_go_duration(value: str | None) -> timedelta | None:
-    """Go-style durations as LAPI returns them: '3h59m12.5s', '-1m', '4h'."""
+    """Go-style durations as LAPI returns them: '3h59m12.5s', '-1m', '4h'.
+    Go puts one sign in front of the whole value: '-1h30m0s' is minus 90 minutes."""
     if not value:
         return None
+    value = value.strip()
+    sign = -1 if value.startswith("-") else 1
     total = 0.0
     found = False
     for num, unit in _DUR.findall(value):
         found = True
-        n = float(num)
-        total += {"h": 3600, "m": 60, "s": 1, "ms": 0.001}[unit] * n
-    return timedelta(seconds=total) if found else None
+        total += {"h": 3600, "m": 60, "s": 1, "ms": 0.001}[unit] * float(num)
+    return timedelta(seconds=sign * total) if found else None
 
 
 def parse_nginx_time(value: str) -> str:

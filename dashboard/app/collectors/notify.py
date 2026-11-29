@@ -175,6 +175,10 @@ def _hold(win: dict, rows: list[dict], failed=False):
 
 def notify_once() -> str:
     last = db.get_kv("notify_last_decision_id")
+    if last is None and db.get_kv("lapi_last_poll") is None:
+        # Fresh install: the LAPI collector hasn't finished its first sync yet. Marking now would
+        # record 0, and the next poll would treat the whole LAPI_LOOKBACK backfill as new bans.
+        return "waiting for the first LAPI sync"
     top_id = db.scalar("SELECT MAX(id) FROM decisions") or 0
     if last is None or int(last) > top_id:  # first run, or the LAPI's database was reset
         db.set_kv("notify_last_decision_id", str(top_id))

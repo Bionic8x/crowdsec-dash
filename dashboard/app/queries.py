@@ -150,7 +150,7 @@ def decisions(state: str, q: str, limit: int) -> list[dict]:
                     AND (d.until > :now OR n.ts <= d.until) AND {_BLOCKED_AT_NPM}) npm_blocked
         FROM decisions d LEFT JOIN alerts a ON a.id = d.alert_id
         {'WHERE ' + ' AND '.join(where) if where else ''}
-        ORDER BY d.created_at DESC LIMIT :lim"""
+        ORDER BY d.created_at DESC, d.id DESC LIMIT :lim"""
     rows = db.all(sql, params)
     for r in rows:
         if not r["country"]:

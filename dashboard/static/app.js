@@ -20,11 +20,20 @@ const state = { range: store.get("range", "24h"), mapLayer: store.get("mapLayer"
 const $ = (sel, root = document) => root.querySelector(sel);
 const view = $("#view");
 
-async function api(path, opts = {}) {
+// Bumped by every render(). A page's GET that answers after a newer render has started (you
+// clicked on, or the 30 s refresh fired) throws Stale, so a slow old answer can't overwrite the
+// page you're on now. `keep: true` is for fetches that don't belong to a page (refreshStatus).
+let renderGen = 0;
+class Stale extends Error {}
+
+async function api(path, { keep = false, ...opts } = {}) {
+  const gen = renderGen;
   // X-Dash-Request: the server refuses POST/DELETE without it (another site can't add it).
   const r = await fetch("/api/" + path, { ...opts, headers: { ...opts.headers, "X-Dash-Request": "1" } });
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
-  return r.json();
+  const data = await r.json();
+  if (!keep && !opts.method && gen !== renderGen) throw new Stale("superseded by a newer page load");
+  return data;
 }
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -373,11 +382,20 @@ function confirmInline(btn, text) {
 }
 
 function banForm(ip = "") {
+  const open = $("#banf");
+  if (open) { // already showing: reuse it instead of stacking a second form
+    if (ip) open.elements.ip.value = ip;
+    open.elements.ip.focus();
+    return;
+  }
+  // The server only accepts BAN_DURATIONS; the fallback matches its default list.
+  const durations = state.status?.config?.ban_durations || ["1h", "4h", "24h", "168h"];
+  const pick = durations.includes("4h") ? "4h" : durations[0];
   const card = document.createElement("div");
   card.className = "card";
   card.innerHTML = `<h2>Ban an IP</h2><form class="filters" id="banf">
     <input name="ip" placeholder="IP address" value="${esc(ip)}" required class="mono">
-    <select name="duration"><option>1h</option><option selected>4h</option><option>24h</option><option>168h</option></select>
+    <select name="duration">${durations.map((d) => `<option${d === pick ? " selected" : ""}>${esc(d)}</option>`).join("")}</select>
     <input name="reason" placeholder="Reason (optional)" style="min-width:240px">
     <button class="btn primary">Ban</button> <span id="banmsg" class="muted"></span></form>`;
   view.prepend(card);
@@ -616,6 +634,7 @@ function groupTimeline(items) {
 const TITLES = { overview: "Overview", decisions: "Decisions", alerts: "Alerts", traffic: "Proxy traffic", firewall: "Firewall drops", hosts: "Hosts & Cloudflare", status: "Status", ip: "IP" };
 
 async function render() {
+  const gen = ++renderGen;
   const [pathPart, query = ""] = location.hash.replace(/^#\/?/, "").split("?");
   const [page = "overview", arg] = pathPart.split("/");
   const fn = pages[page] || pages.overview;
@@ -624,15 +643,21 @@ async function render() {
   try {
     await fn(new URLSearchParams(query), arg);
   } catch (e) {
+    if (e instanceof Stale || gen !== renderGen) return; // a newer render owns the page (and the timer)
     view.innerHTML = `<div class="note bad"><b>Couldn't load this page:</b> ${esc(e.message)}</div>`;
   }
+  if (gen !== renderGen) return;
   clearTimeout(state.timer);
-  state.timer = setTimeout(() => { if (!document.hidden && !document.activeElement?.matches("input,select")) render(); else state.timer = setTimeout(render, 30000); }, 30000);
+  // Refresh every 30 s, but not while the tab is hidden, you're typing, or the Ban form is open
+  // (a re-render would wipe it). Those just push the refresh back another 30 s.
+  const busy = () => document.hidden || document.activeElement?.matches("input,select") || $("#banf");
+  const tick = () => { if (busy()) state.timer = setTimeout(tick, 30000); else render(); };
+  state.timer = setTimeout(tick, 30000);
 }
 
 async function refreshStatus() {
   try {
-    state.status = await api("status");
+    state.status = await api("status", { keep: true });
     const n = state.status.collectors.lapi.info.active_decisions;
     $("#nav-dec").textContent = n != null ? num(n) : "";
   } catch {}
