@@ -175,6 +175,12 @@ th {
   font: 700 11px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--s1);
   border-top: 0; position: sticky; top: 0; background: var(--surface-2);
 }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover, th.sortable:focus-visible { color: var(--ink); text-shadow: var(--tglow-cyan); outline: none; }
+th.sortable.sort-asc, th.sortable.sort-desc { color: #fff; text-shadow: var(--tglow-pink); }
+th.sortable.sort-asc::after { content: " ▲"; color: var(--accent); font-size: 9px; }
+th.sortable.sort-desc::after { content: " ▼"; color: var(--accent); font-size: 9px; }
+[data-theme="night"] th.sortable.sort-asc, [data-theme="night"] th.sortable.sort-desc { color: var(--ink); text-shadow: none; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 td.wrap { white-space: normal; word-break: break-all; min-width: 240px; }
 tbody tr:hover { background: rgba(255, 42, 109, .07); }
