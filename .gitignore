@@ -7,3 +7,5 @@ __pycache__/
 *.db-wal
 *.db-shm
 npm-data-not-set/
+CLAUDE.local.md
+AGENTS.override.md
