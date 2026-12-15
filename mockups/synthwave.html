@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthwave Dash Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ======================================================================
+   Synthwave mockup for crowdsec-dash, using dinner-planner's "Full 1986"
+   palette. Mockup only: nothing here is wired into static/style.css.
+   Two intensities share one markup:
+     body.v-full  "Full 1986"   sun, grid floor, neon glow, chrome headings
+     body.v-night "Night drive" same palette, flat surfaces, no glow
+   App classes (.side, .topbar, .card, .kpi, .badge, .row ...) match
+   static/app.js, so the :root block could drop into style.css later.
+   All data is made up: documentation IP ranges and example.com hosts.
+   ====================================================================== */
+:root{
+  color-scheme:dark;
+  --page:#0d0221; --surface:#1d0b42; --surface-2:#150833; --hover:#2a1257;
+  --border:#3a2170; --ink:#f6eaff; --ink-2:#cdbcf0; --muted:#a993d4;
+  --grid:#2a1655; --axis:#4a2d85; --accent:#ff2a6d;
+  --s1:#05d9e8;   /* cyan  - normal traffic / "other" */
+  --s2:#ff2a6d;   /* pink  - threats / 4xx */
+  --s3:#2cffc6;   /* green - 5xx */
+  --good:#2cffc6; --warning:#ffb627; --serious:#ff7b29; --critical:#ff4f7b; --cf:#ff901f;
+  --purple:#c77dff;
+  --land:#1a0a3d; --land-edge:#5b2fa8;
+  --radius:12px;
+  --sunset:linear-gradient(180deg,#ffd319 0%,#ff901f 30%,#ff2975 62%,#c03fe6 100%);
+  --chrome:linear-gradient(180deg,#ffffff 0%,#c9f6ff 45%,#ff7edb 55%,#ffd2f4 100%);
+  --glow-pink:0 0 6px rgba(255,42,109,.75),0 0 22px rgba(255,42,109,.35);
+  --glow-cyan:0 0 6px rgba(5,217,232,.7),0 0 20px rgba(5,217,232,.3);
+  --tglow-pink:0 0 8px rgba(255,42,109,.8);
+  --tglow-cyan:0 0 8px rgba(5,217,232,.75);
+  --display:"Orbitron",system-ui,sans-serif;
+  --body:"Space Grotesk",-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+body.v-night{ --glow-pink:none; --glow-cyan:none; --tglow-pink:none; --tglow-cyan:none; }
+*{box-sizing:border-box}
+html{background:var(--page)}
+body{margin:0;background:var(--page);color:var(--ink);font:15.5px/1.45 var(--body);min-height:100vh;overflow-x:hidden}
+a{color:var(--s1);text-decoration:none}
+button,input{font:inherit;color:inherit}
+
+/* ---------- mockup chrome (not part of the app) ---------- */
+.mk{max-width:1440px;margin:0 auto;padding:18px 16px 80px;position:relative;z-index:2}
+.mkhead h1{font:700 22.5px/1.2 var(--body);margin:0 0 4px;color:#fff}
+.mkhead p{margin:0 0 14px;color:#b9abd6;font-size:15px;max-width:900px}
+.mkbar{display:flex;gap:14px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:30;padding:10px 0;margin-bottom:18px;background:rgba(13,2,33,.92);backdrop-filter:blur(6px);border-bottom:1px solid #2b1a52}
+.mkgroup{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.mkgroup b{font:600 12.5px var(--body);text-transform:uppercase;letter-spacing:.08em;color:#8e7bb8;margin-right:4px}
+.mkbtn{font:500 14.5px var(--body);padding:6px 11px;border-radius:999px;border:1px solid #3a2a5e;background:#1a1033;color:#ddd3f2;cursor:pointer}
+.mkbtn.on{background:#f6eaff;color:#0d0221;border-color:#f6eaff}
+.mknote{font-size:14.5px;color:#cbbfe6;background:#1a1033;border:1px solid #2f2054;border-left:3px solid var(--warning);border-radius:6px;padding:9px 12px;margin:0 0 16px;max-width:980px}
+.screen{display:none} .screen.on{display:block}
+
+/* ---------- full-intensity backdrop: sun + grid floor ---------- */
+.backdrop{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+body.v-night .backdrop{display:none}
+.backdrop .sky{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 120%,#3b0a5c 0%,#1a0638 45%,#0d0221 75%)}
+.backdrop .sun{position:absolute;left:50%;bottom:30vh;width:min(46vw,440px);aspect-ratio:1;transform:translate(-50%,50%);border-radius:50%;background:var(--sunset);opacity:.3;
+  mask:linear-gradient(180deg,#000 55%,transparent 55%),repeating-linear-gradient(180deg,#000 0 12px,transparent 12px 17px);mask-composite:add}
+.backdrop .floor{position:absolute;left:-50%;right:-50%;bottom:-6vh;height:36vh;transform:perspective(320px) rotateX(62deg);transform-origin:50% 0;
+  background:
+    linear-gradient(90deg,rgba(255,42,109,.55) 1px,transparent 1px) 0 0/60px 60px,
+    linear-gradient(0deg,rgba(255,42,109,.55) 1px,transparent 1px) 0 0/60px 60px,
+    linear-gradient(180deg,#2a0750,#0d0221);
+  animation:drive 2.4s linear infinite;opacity:.7}
+@keyframes drive{to{background-position:0 60px,0 60px,0 0}}
+@media (prefers-reduced-motion:reduce){.backdrop .floor{animation:none}}
+.backdrop .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+
+/* ---------- the app, restyled (class names from static/index.html + app.js) ---------- */
+.app{display:grid;grid-template-columns:220px 1fr;min-height:820px;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:rgba(13,2,33,.82);backdrop-filter:blur(3px)}
+body.v-night .app{background:var(--page)}
+.side{background:linear-gradient(180deg,#1e0846,#12052c);border-right:1px solid var(--border);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:relative}
+.side::after{content:"";position:absolute;top:0;right:-1px;bottom:0;width:2px;background:linear-gradient(180deg,#05d9e8,#ff2a6d,#ffb627)}
+body.v-night .side::after{display:none}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 18px;font:900 15.5px/1.1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+.brand .t{background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(255,42,109,.55))}
+body.v-night .brand .t{background:none;color:var(--ink);filter:none}
+.brand svg{flex:none;filter:drop-shadow(0 0 5px rgba(255,42,109,.7))}
+body.v-night .brand svg{filter:none}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--muted);font:600 13px var(--display);letter-spacing:.07em;text-transform:uppercase;border:1px solid transparent;cursor:pointer}
+.nav a:hover{color:var(--ink);border-color:var(--border)}
+.nav a.active{color:#fff;border-color:var(--accent);background:rgba(255,42,109,.12);box-shadow:var(--glow-pink),inset 0 0 10px rgba(255,42,109,.25)}
+body.v-night .nav a.active{background:var(--accent);box-shadow:none}
+.nav a .count{margin-left:auto;font:600 12.5px var(--mono);color:var(--warning)}
+body.v-night .nav a.active .count{color:#fff}
+.side .foot{margin-top:auto;font-size:13px;color:var(--muted);padding:8px}
+.side .foot a{color:var(--muted);text-decoration:underline}
+
+main{min-width:0}
+.topbar{display:flex;align-items:center;gap:12px;padding:12px 24px;background:linear-gradient(180deg,rgba(30,8,70,.9),rgba(18,5,44,.75));border-bottom:2px solid transparent;border-image:linear-gradient(90deg,#05d9e8,#ff2a6d,#ffb627) 1}
+body.v-night .topbar{background:var(--page);border-image:none;border-bottom:1px solid var(--border)}
+.topbar h1{font:700 19px var(--display);letter-spacing:.06em;text-transform:uppercase;margin:0}
+.topbar .spacer{flex:1}
+.content{padding:20px 24px 40px;display:flex;flex-direction:column;gap:16px}
+.content.screen{display:none} .content.screen.on{display:flex}
+.search{position:relative}
+.search input{width:240px;padding:7px 10px 7px 30px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);outline:none}
+.search input::placeholder{color:var(--muted)}
+.search input:focus{border-color:var(--s1);box-shadow:var(--glow-cyan)}
+.search svg{position:absolute;left:9px;top:9px;color:var(--s1)}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;padding:5px 10px;border-radius:6px;cursor:pointer;color:var(--muted);font:600 13px var(--display);letter-spacing:.05em}
+.seg button.on{background:rgba(5,217,232,.14);color:var(--s1);box-shadow:var(--glow-cyan)}
+body.v-night .seg button.on{background:var(--s1);color:#0d0221}
+.icon-btn{border:1px solid var(--border);background:var(--surface-2);border-radius:8px;padding:6px 8px;color:var(--muted);display:inline-flex}
+
+.card{background:linear-gradient(180deg,var(--surface),var(--surface-2));border:1px solid var(--border);border-radius:var(--radius);padding:16px;min-width:0}
+body.v-night .card{background:var(--surface)}
+.card h2{font:700 13px var(--display);letter-spacing:.1em;text-transform:uppercase;margin:0 0 12px;color:var(--s1);text-shadow:var(--tglow-cyan);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .sub{font:400 13.5px var(--body);letter-spacing:0;text-transform:none;color:var(--muted);text-shadow:none}
+.card h2 .right{margin-left:auto}
+.grid{display:grid;gap:16px}
+.g-kpi{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.g-2{grid-template-columns:1fr 1fr}
+.g-map{grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr)}
+.g-3{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr)}
+
+.kpi{padding:14px 16px;position:relative;overflow:hidden;cursor:pointer}
+.kpi:hover{border-color:var(--s1);box-shadow:var(--glow-cyan)}
+.kpi .label{font:600 12px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.kpi .value{font:700 31.5px/1.2 var(--display);margin-top:4px;background:var(--sunset);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.v-night .kpi .value{background:none;color:var(--warning)}
+.kpi .hint{font-size:13.5px;color:var(--ink-2);margin-top:2px}
+.kpi.hot{border-color:var(--accent);box-shadow:var(--glow-pink)}
+.kpi.hot::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--sunset)}
+
+.tbl-wrap{overflow-x:auto;margin:0 -16px -16px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{padding:8px 12px;text-align:left;border-top:1px solid var(--border);white-space:nowrap}
+th{font:700 11px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--s1);border-top:0;background:rgba(5,217,232,.04)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.g-3 th,.g-3 td{padding:7px 8px}
+tbody tr:hover{background:rgba(255,42,109,.07)}
+.mono{font-family:var(--mono);font-size:14px}
+.muted{color:var(--muted)} .ink2{color:var(--ink-2)}
+td .ip{font-family:var(--mono);font-size:14px;color:var(--s1)}
+td .ip:hover{text-shadow:var(--tglow-cyan)}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.02em;border:1px solid currentColor;color:var(--ink-2);background:rgba(255,255,255,.03)}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor}
+body.v-night .badge .dot{box-shadow:none}
+.b-good{color:var(--good);background:#0b3338} .b-warn{color:var(--warning);background:#3a2617}
+.b-serious{color:var(--serious);background:#3d1d1d} .b-crit{color:var(--critical);background:#3d0f33}
+.b-cf{color:var(--cf);background:#3a2312} .b-purple{color:var(--purple);background:#2e1655}
+
+.rows{display:flex;flex-direction:column;gap:2px}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:5px 6px;border-radius:6px;position:relative}
+.row:hover{background:rgba(255,255,255,.04)}
+.row .bar{position:absolute;left:0;bottom:1px;height:2px;border-radius:2px;background:linear-gradient(90deg,#ff2a6d,#ffb627);box-shadow:var(--glow-pink)}
+.row .bar.s1{background:linear-gradient(90deg,#05d9e8,#c77dff);box-shadow:var(--glow-cyan)}
+.row .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .val{font:600 13.5px var(--mono);color:var(--ink-2)}
+
+.chart{width:100%;height:190px}
+.chart svg{display:block;width:100%;height:100%;overflow:visible}
+.axis text{fill:var(--muted);font:11px var(--mono)}
+.legend{display:flex;gap:14px;font-size:13.5px;color:var(--ink-2);flex-wrap:wrap;font-family:var(--body);text-transform:none;letter-spacing:0;text-shadow:none}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+.map{width:100%;aspect-ratio:1.9/1;position:relative}
+.map svg{width:100%;height:100%;display:block}
+.map .sphere{fill:#10042a}
+.map .grat{fill:none;stroke:#3a1a6e;stroke-width:.5}
+.map .land{fill:var(--land);stroke:var(--land-edge);stroke-width:.6}
+body.v-full .map .land{filter:drop-shadow(0 0 3px rgba(199,125,255,.45))}
+.map .arc{fill:none;stroke:var(--accent);stroke-width:1;opacity:.45}
+.map .pt{fill:var(--accent);stroke:#fff;stroke-width:.8}
+body.v-full .map .pt{filter:drop-shadow(0 0 4px #ff2a6d)}
+.map .home{fill:var(--s1)}
+body.v-full .map .home{filter:drop-shadow(0 0 6px #05d9e8)}
+
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters input{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);min-width:220px;font-family:var(--body);font-size:14.5px;text-transform:none;letter-spacing:0}
+.btn{padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);cursor:pointer;font:600 14px var(--body);color:var(--ink);text-transform:none;letter-spacing:0;text-shadow:none}
+.btn:hover{border-color:var(--s1);box-shadow:var(--glow-cyan)}
+.btn.primary{background:linear-gradient(90deg,#ff2a6d,#c03fe6);border-color:transparent;color:#fff;box-shadow:var(--glow-pink)}
+.btn.danger{color:var(--critical);border-color:rgba(255,79,123,.5)}
+
+.note{border-left:3px solid var(--warning);background:linear-gradient(90deg,rgba(255,182,39,.12),rgba(255,42,109,.06));border-radius:8px;padding:10px 12px;font-size:14.5px;color:var(--ink-2)}
+.note.info{border-left-color:var(--s1);background:linear-gradient(90deg,rgba(5,217,232,.10),rgba(199,125,255,.05))}
+.note b{color:var(--ink)}
+
+.ip-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.ip-head .big{font:600 27px var(--mono);color:#fff;text-shadow:var(--tglow-pink)}
+.tl{display:flex;flex-direction:column;max-height:520px;overflow-y:auto}
+.tl-item{display:grid;grid-template-columns:150px 92px 1fr;gap:10px;padding:6px 4px;border-top:1px solid var(--border);font-size:14.5px;align-items:baseline}
+.tl-item:first-child{border-top:0}
+.tl-item .when{color:var(--muted);font:13.5px var(--mono)}
+
+.collector{display:flex;flex-direction:column;gap:6px}
+.collector .head{display:flex;align-items:center;gap:8px;font:700 13.5px var(--display);letter-spacing:.08em;text-transform:uppercase}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;font-size:14px;margin:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-family:var(--mono);color:var(--ink-2);word-break:break-all}
+
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.swc{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.swc i{display:block;height:48px}
+.swc div{padding:7px 9px;font-size:13.5px}
+.swc code{color:var(--muted);font-size:12.5px}
+
+@media (max-width:1100px){ .g-map,.g-3{grid-template-columns:1fr} }
+@media (max-width:800px){ .app{grid-template-columns:1fr} .g-2{grid-template-columns:1fr} }
+</style>
+</head>
+<body class="v-full">
+<div class="backdrop" aria-hidden="true"><div class="sky"></div><div class="sun"></div><div class="floor"></div><div class="scan"></div></div>
+
+<div class="mk">
+  <div class="mkhead">
+    <h1>crowdsec-dash: synthwave mockups</h1>
+    <p>Mockups only. Nothing in the dashboard has changed. The screens use the dashboard's real layout and class names, with dinner-planner's "Full 1986" palette and made-up data (documentation IP ranges, example.com hosts). Bans show the new ladder: port scans 24h → 14d → 30d, web attacks 7d → 30d.</p>
+  </div>
+  <div class="mkbar">
+    <div class="mkgroup"><b>Intensity</b>
+      <button class="mkbtn on" data-v="v-full">Full 1986</button>
+      <button class="mkbtn" data-v="v-night">Night drive (toned down)</button>
+    </div>
+    <div class="mkgroup"><b>Screen</b>
+      <button class="mkbtn on" data-s="overview">Overview</button>
+      <button class="mkbtn" data-s="decisions">Decisions</button>
+      <button class="mkbtn" data-s="ip">IP page</button>
+      <button class="mkbtn" data-s="status">Status</button>
+      <button class="mkbtn" data-s="palette">Palette</button>
+    </div>
+  </div>
+
+  <div class="app">
+    <aside class="side">
+      <div class="brand">
+        <svg width="24" height="24" viewBox="0 0 24 24"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd319"/><stop offset=".45" stop-color="#ff2975"/><stop offset="1" stop-color="#c03fe6"/></linearGradient></defs><path fill="url(#sg)" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path fill="none" stroke="#0d0221" stroke-width="2" d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+        <span class="t">CrowdSec<br>Dash</span>
+      </div>
+      <nav class="nav" id="nav">
+        <a data-s="overview" class="active">Overview</a>
+        <a data-s="decisions">Decisions <span class="count">742</span></a>
+        <a>Alerts</a>
+        <a>Proxy traffic</a>
+        <a>Firewall drops</a>
+        <a>Hosts &amp; Cloudflare</a>
+        <a data-s="status">Status</a>
+      </nav>
+      <div class="foot">Data: CrowdSec LAPI · NPM logs · OPNsense filterlog<br><a>IP geolocation by DB-IP</a></div>
+    </aside>
+    <main>
+      <div class="topbar">
+        <h1 id="title">Overview</h1>
+        <div class="spacer"></div>
+        <div class="seg"><button>1h</button><button>6h</button><button class="on">24h</button><button>7d</button><button>30d</button></div>
+        <form class="search" onsubmit="return false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input placeholder="Look up an IP…"></form>
+        <button class="icon-btn" title="Theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      </div>
+
+      <!-- ================= OVERVIEW ================= -->
+      <div class="content screen on" id="s-overview">
+        <div class="grid g-kpi">
+          <div class="card kpi hot"><div class="label">Active bans</div><div class="value">742</div><div class="hint">right now</div></div>
+          <div class="card kpi"><div class="label">CrowdSec alerts</div><div class="value">163</div><div class="hint">last 24h</div></div>
+          <div class="card kpi"><div class="label">Firewall drops</div><div class="value">48.2k</div><div class="hint">3,912 source IPs</div></div>
+          <div class="card kpi"><div class="label">…of banned IPs</div><div class="value">6.1k</div><div class="hint">13% of drops</div></div>
+          <div class="card kpi"><div class="label">Proxy requests</div><div class="value">27.4k</div><div class="hint">412 client IPs</div></div>
+          <div class="card kpi"><div class="label">Failed logins</div><div class="value">38</div><div class="hint">HTTP 401 / 403</div></div>
+        </div>
+        <div class="grid g-map">
+          <div class="card">
+            <h2>Where it comes from <span class="sub">last 24h · scroll to zoom</span><span class="right seg"><button class="on">Threats</button><button>Proxy traffic</button></span></h2>
+            <div class="map" id="map"></div>
+            <div class="muted" style="font-size:13.5px;margin-top:6px">Threats = CrowdSec alert sources + firewall-dropped packets.</div>
+          </div>
+          <div class="card"><h2>Top countries <span class="sub">threat events</span></h2><div class="rows" id="countries"></div></div>
+        </div>
+        <div class="grid g-2">
+          <div class="card"><h2>Proxy traffic <span class="sub">requests per hour</span><span class="right legend"><span><i style="background:#05d9e8"></i>2xx/3xx</span><span><i style="background:#ff2a6d"></i>4xx</span><span><i style="background:#2cffc6"></i>5xx</span></span></h2><div class="chart" id="ch-traffic"></div></div>
+          <div class="card"><h2>Firewall drops <span class="sub">packets per hour</span><span class="right legend"><span><i style="background:#05d9e8"></i>Other block rules</span><span><i style="background:#ff2a6d"></i>Source banned by CrowdSec</span></span></h2><div class="chart" id="ch-drops"></div></div>
+        </div>
+        <div class="grid g-3">
+          <div class="card"><h2>Top hostile sources <span class="sub">alerts · drops · failed requests</span></h2>
+            <div class="tbl-wrap"><table><thead><tr><th>IP</th><th class="num">Alerts</th><th class="num">Drops</th><th class="num">Errors</th></tr></thead><tbody id="hostile"></tbody></table></div></div>
+          <div class="card"><h2>Top scenarios</h2><div class="rows" id="scen"></div></div>
+          <div class="card"><h2>Busiest hosts</h2><div class="rows" id="hosts"></div></div>
+        </div>
+      </div>
+
+      <!-- ================= DECISIONS ================= -->
+      <div class="content screen" id="s-decisions">
+        <div class="note info">A <b>decision</b> is CrowdSec's verdict ("ban this IP for 24h"). Repeat offenders get longer bans: port scans <b>24h → 14d → 30d</b>, web attacks <b>7d → 30d</b>. <b>FW hits</b> counts packets OPNsense dropped from that IP while banned. <b>blocked</b> = stopped inside NPM by the NPM bouncer.</div>
+        <div class="card">
+          <h2><span class="filters"><span class="seg"><button class="on">Active</button><button>Expired</button><button>All</button></span><input placeholder="Filter IP, scenario, country, AS…"></span>
+            <span class="right"><button class="btn primary">+ Ban an IP</button></span></h2>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>IP / value</th><th>Country</th><th>AS</th><th>Scenario</th><th>Target</th><th>Origin</th><th>Banned</th><th>Expires</th><th class="num">FW hits</th><th class="num">Requests after ban</th><th></th></tr></thead>
+            <tbody id="dec"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- ================= IP PAGE ================= -->
+      <div class="content screen" id="s-ip">
+        <div class="card"><div class="ip-head">
+          <span class="big">198.51.100.89</span>
+          <span class="badge b-crit"><span class="dot"></span>banned · expires in 13d</span>
+          <span class="badge b-purple">3rd ban in 30 days</span>
+          <span class="muted">🇳🇱 Netherlands · AS64496 Example Hosting B.V.</span>
+          <span style="margin-left:auto"><button class="btn danger">Unban</button></span>
+        </div></div>
+        <div class="grid g-kpi">
+          <div class="card kpi hot"><div class="label">Bans</div><div class="value">3</div><div class="hint">24h, 14d, 30d</div></div>
+          <div class="card kpi"><div class="label">Alerts</div><div class="value">11</div><div class="hint">8 while already banned</div></div>
+          <div class="card kpi"><div class="label">Firewall drops</div><div class="value">2,314</div><div class="hint">97 ports</div></div>
+          <div class="card kpi"><div class="label">Proxy requests</div><div class="value">0</div><div class="hint">never reached NPM</div></div>
+        </div>
+        <div class="grid g-map">
+          <div class="card"><h2>Timeline <span class="sub">newest first — everything this IP did, from all sources</span></h2><div class="tl" id="tl"></div></div>
+          <div class="card"><h2>Ports it probed</h2><div class="rows" id="ports"></div></div>
+        </div>
+      </div>
+
+      <!-- ================= STATUS ================= -->
+      <div class="content screen" id="s-status">
+        <div class="grid g-3" id="coll"></div>
+        <div class="grid g-2">
+          <div class="card collector"><div class="head">Database rows</div><dl class="kv"><dt>alerts</dt><dd>7,412</dd><dt>decisions</dt><dd>5,906</dd><dt>npm_requests</dt><dd>612,330</dd><dt>fw_drops</dt><dd>1,204,118</dd><dt>size</dt><dd>214 MB</dd></dl></div>
+          <div class="card collector"><div class="head">Config</div><dl class="kv"><dt>lapi_url</dt><dd>http://192.0.2.1:8080</dd><dt>retention_days</dt><dd>14</dd><dt>allow_write</dt><dd>true</dd><dt>notify</dt><dd>notifiarr · 10/hour</dd></dl></div>
+        </div>
+      </div>
+
+      <!-- ================= PALETTE ================= -->
+      <div class="content screen" id="s-palette">
+        <div class="mknote">How the tokens in <code>static/style.css</code> would map. Synthwave only works dark, so the light theme would go away: the theme button could switch between Full 1986 and Night drive instead. Chart series keep their meaning: cyan for normal traffic, pink for threats.</div>
+        <div class="sw">
+          <div class="swc"><i style="background:#0d0221"></i><div>Page<br><code>--page #0d0221</code></div></div>
+          <div class="swc"><i style="background:#1d0b42"></i><div>Card<br><code>--surface #1d0b42</code></div></div>
+          <div class="swc"><i style="background:#3a2170"></i><div>Borders<br><code>--border #3a2170</code></div></div>
+          <div class="swc"><i style="background:#f6eaff"></i><div>Text<br><code>--ink #f6eaff</code></div></div>
+          <div class="swc"><i style="background:#ff2a6d"></i><div>Accent · threats<br><code>--accent / --s2 #ff2a6d</code></div></div>
+          <div class="swc"><i style="background:#05d9e8"></i><div>Traffic · headings · links<br><code>--s1 #05d9e8</code></div></div>
+          <div class="swc"><i style="background:#2cffc6"></i><div>Good · 5xx<br><code>--good / --s3 #2cffc6</code></div></div>
+          <div class="swc"><i style="background:#ffb627"></i><div>Warning<br><code>--warning #ffb627</code></div></div>
+          <div class="swc"><i style="background:#ff7b29"></i><div>Serious<br><code>--serious #ff7b29</code></div></div>
+          <div class="swc"><i style="background:#ff4f7b"></i><div>Critical · banned<br><code>--critical #ff4f7b</code></div></div>
+          <div class="swc"><i style="background:#ff901f"></i><div>Cloudflare<br><code>.b-cf #ff901f</code></div></div>
+          <div class="swc"><i style="background:linear-gradient(180deg,#ffd319,#ff901f,#ff2975,#c03fe6)"></i><div>Sunset gradient<br><code>KPI numbers, logo</code></div></div>
+        </div>
+        <div class="mknote" style="margin-top:16px">Type: <b>Orbitron</b> for the logo, nav, headings and KPI numbers. <b>Space Grotesk</b> for body text, <b>JetBrains Mono</b> for IPs and counts. All from Google Fonts: the dashboard would either load them online or serve copies from <code>static/vendor/</code>, like it does with d3.</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script>
+// ---------- made-up data ----------
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const $ = (s) => document.querySelector(s);
+const bar = (v, max, cls = "") => `<div class="bar ${cls}" style="width:${(v / max) * 100}%"></div>`;
+const rows = (el, items, cls = "") => { const m = Math.max(...items.map((i) => i[1])); $(el).innerHTML = items.map(([n, v]) => `<div class="row"><div class="name">${n}</div><div class="val">${v.toLocaleString()}</div>${bar(v, m, cls)}</div>`).join(""); };
+
+rows("#countries", [["🇺🇸 United States", 9120], ["🇳🇱 Netherlands", 6210], ["🇨🇳 China", 4877], ["🇩🇪 Germany", 3150], ["🇧🇬 Bulgaria", 2604], ["🇷🇺 Russia", 2210], ["🇬🇧 United Kingdom", 1630], ["🇧🇷 Brazil", 1288], ["🇮🇳 India", 1102], ["🇸🇬 Singapore", 980], ["🇻🇳 Vietnam", 744], ["🇫🇷 France", 610]]);
+rows("#scen", [['<span class="badge b-serious">pf-scan-multi_ports</span>', 151], ['<span class="badge b-crit">http-probing</span>', 4], ['<span class="badge b-crit">jellyfin-npm-bf</span>', 2], ['<span class="badge b-crit">http-sensitive-files</span>', 2], ['<span class="badge b-crit">CVE-2023-22515</span>', 1]]);
+rows("#hosts", [['media.example.com <span class="badge b-cf">CF</span>', 14210], ['books.example.com <span class="badge b-cf">CF</span>', 6020], ['requests.example.com <span class="badge b-cf">CF</span>', 4110], ['audio.example.com', 2290], ['status.example.com', 780]], "s1");
+const hostile = [["198.51.100.89", "🇳🇱", 1, 2314, 0, 1], ["203.0.113.40", "🇺🇸", 1, 1890, 0, 1], ["192.0.2.177", "🇧🇬", 1, 1122, 0, 1], ["198.51.100.12", "🇨🇳", 0, 940, 0, 0], ["203.0.113.201", "🇩🇪", 2, 0, 31, 1], ["192.0.2.66", "🇷🇺", 1, 610, 0, 1], ["198.51.100.230", "🇧🇷", 0, 488, 0, 0]];
+$("#hostile").innerHTML = hostile.map(([ip, f, a, d, e, b]) => `<tr><td><a class="ip">${ip}</a> ${f}${b ? ' <span class="badge b-crit">banned</span>' : ""}</td><td class="num">${a}</td><td class="num">${d.toLocaleString()}</td><td class="num">${e}</td></tr>`).join("");
+
+const dec = [
+  ["198.51.100.89", "🇳🇱 NL", "Example Hosting B.V.", "pf-scan-multi_ports", "", "Nov 10, 19:58", "in 30d", "<b>3rd</b>", 2314, 0, 0],
+  ["203.0.113.201", "🇩🇪 DE", "Example Cloud GmbH", "jellyfin-npm-bf", 'media.example.com <span class="badge b-cf">CF</span>', "Nov 10, 19:41", "in 7d", "1st", 0, 0, 12],
+  ["203.0.113.40", "🇺🇸 US", "Example Networks LLC", "pf-scan-multi_ports", "", "Nov 10, 19:22", "in 14d", "2nd", 1890, 0, 0],
+  ["192.0.2.177", "🇧🇬 BG", "Example Datacenter EOOD", "pf-scan-multi_ports", "", "Nov 10, 18:57", "in 23h", "1st", 1122, 0, 0],
+  ["192.0.2.66", "🇷🇺 RU", "Example Telecom", "http-sensitive-files", "audio.example.com", "Nov 10, 18:03", "in 6d", "1st", 210, 0, 0],
+  ["198.51.100.4", "🇺🇸 US", "Example Scanner Inc.", "pf-scan-multi_ports", "", "Nov 10, 17:30", "in 13d", "2nd", 806, 0, 0],
+  ["203.0.113.9", "🇨🇳 CN", "Example Backbone", "CVE-2023-22515", 'books.example.com <span class="badge b-cf">CF</span>', "Nov 10, 15:12", "in 29d", "2nd", 0, 3, 41],
+  ["192.0.2.0/24", "", "", "pf-scan-multi_ports", "", "Nov 10, 14:48", "in 22h", "1st", 5520, 0, 0],
+];
+$("#dec").innerHTML = dec.map(([ip, c, as, sc, tgt, when, exp, nth, fw, after, blk]) => `<tr>
+  <td>${ip.includes("/") ? `<span class="mono">${ip}</span> <span class="muted">Range</span>` : `<a class="ip">${ip}</a>`}</td><td>${c}</td><td class="ink2">${as}</td>
+  <td><span class="badge ${sc.startsWith("pf-") ? "b-serious" : "b-crit"}">${sc}</span></td><td>${tgt || '<span class="muted">—</span>'}</td>
+  <td><span class="badge">crowdsec</span></td><td class="muted">${when}</td><td>${exp} <span class="muted" style="font-size:13px">· ${nth} ban</span></td>
+  <td class="num">${fw.toLocaleString()}</td><td class="num">${after ? `<span class="badge b-warn">${after}</span>` : "0"}${blk ? ` <span class="badge b-good">+${blk} blocked</span>` : ""}</td>
+  <td><button class="btn danger">Unban</button></td></tr>`).join("");
+
+const kb = { ban: '<span class="badge b-crit">ban</span>', alert: '<span class="badge b-serious">alert</span>', drop: '<span class="badge b-serious">fw drop</span>', dup: '<span class="badge b-purple">alert</span>' };
+const tl = [["Nov 10 19:58", "ban", "30d ban · 3rd in 30 days · pf-scan-multi_ports"], ["Nov 10 19:58", "alert", "pf-scan-multi_ports · 34 ports in 9s"], ["Nov 10 19:51", "drop", "igc1 TCP → 8443, 3389, 5900 … ×212"],
+  ["Nov 03 20:24", "dup", "pf-scan-multi_ports · already banned, no new ban ×4"], ["Nov 03 19:48", "ban", "14d ban · 2nd in 30 days · pf-scan-multi_ports"], ["Nov 03 19:48", "alert", "pf-scan-multi_ports · 41 ports in 12s"],
+  ["Oct 27 06:56", "dup", "pf-scan-multi_ports · already banned, no new ban ×3"], ["Oct 27 06:38", "ban", "24h ban · 1st · pf-scan-multi_ports"], ["Oct 27 06:38", "drop", "igc1 TCP → 22, 23, 445, 1433 … ×980"]];
+$("#tl").innerHTML = tl.map(([w, k, t]) => `<div class="tl-item"><span class="when">${w}</span><span>${kb[k]}</span><span class="mono">${t}</span></div>`).join("");
+rows("#ports", [["3389 rdp", 214], ["22 ssh", 190], ["5900 vnc", 166], ["8443", 121], ["445 smb", 98], ["23 telnet", 77], ["1433 mssql", 60], ["6379 redis", 41]]);
+
+const coll = [["CrowdSec LAPI", "working", "b-good", [["last poll", "8s ago"], ["alerts", "163 in 24h"], ["active bans", "742"]]],
+  ["NPM logs", "working", "b-good", [["files", "9 proxy hosts"], ["last line", "2s ago"], ["lines/min", "19"]]],
+  ["OPNsense syslog", "working", "b-good", [["listening", "udp/5514"], ["last packet", "1s ago"], ["rejected", "0"]]],
+  ["Cloudflare", "waiting", "b-warn", [["next sync", "in 41m"], ["zones", "1"], ["proxied hosts", "6"]]],
+  ["NPM bouncer", "working", "b-good", [["banned IPs", "742"], ["last reload", "3m ago"], ["blocked 24h", "53"]]],
+  ["Notifications", "working", "b-good", [["sent 24h", "17"], ["held back", "146 (hourly limit)"], ["last", "4m ago"]]]];
+$("#coll").innerHTML = coll.map(([n, s, c, kv]) => `<div class="card collector"><div class="head">${n} <span style="margin-left:auto" class="badge ${c}"><span class="dot"></span>${s}</span></div><dl class="kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div>`).join("");
+
+// ---------- charts: hand-rolled stacked bars, sunset/cyan gradients ----------
+function stacked(el, series, colors) {
+  const W = 600, H = 190, n = series[0].length, pad = { l: 34, b: 18, t: 6 };
+  const tot = series[0].map((_, i) => series.reduce((s, a) => s + a[i], 0)), max = Math.max(...tot) * 1.1;
+  const bw = (W - pad.l) / n, y = (v) => H - pad.b - (v / max) * (H - pad.b - pad.t);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs>${colors.map((c, i) => `<linearGradient id="${el.id}g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}" stop-opacity=".55"/></linearGradient>`).join("")}
+    <filter id="${el.id}f"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  for (let g = 0; g <= 4; g++) { const v = (max / 4) * g; svg += `<line x1="${pad.l}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#2a1655" stroke-dasharray="${g ? "3 4" : ""}"/><text class="axis" x="${pad.l - 6}" y="${y(v) + 3}" text-anchor="end" fill="#a993d4" font-size="11" font-family="JetBrains Mono">${v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v)}</text>`; }
+  for (let i = 0; i < n; i++) {
+    let base = 0;
+    series.forEach((s, k) => { const top = base + s[i]; svg += `<rect x="${pad.l + i * bw + 1.5}" width="${bw - 3}" y="${y(top)}" height="${y(base) - y(top)}" fill="url(#${el.id}g${k})" rx="1.5" class="glowbar"/>`; base = top; });
+    if (i % 4 === 0) svg += `<text x="${pad.l + i * bw + bw / 2}" y="${H - 4}" text-anchor="middle" fill="#a993d4" font-size="11" font-family="JetBrains Mono">${String((i + 20) % 24).padStart(2, "0")}:00</text>`;
+  }
+  el.innerHTML = svg + "</svg>";
+}
+const hrs = 24, wave = (b, a, j) => Array.from({ length: hrs }, (_, i) => Math.round(b + a * Math.sin((i + 3) / 3.6) + rnd() * j));
+stacked($("#ch-traffic"), [wave(900, 500, 300), wave(110, 60, 90), wave(8, 6, 10)], [["#05d9e8", "#0a5b8f"], ["#ff2a6d", "#8a1d6b"], ["#2cffc6", "#127a67"]]);
+stacked($("#ch-drops"), [wave(1500, 300, 700), wave(250, 120, 260)], [["#05d9e8", "#0a5b8f"], ["#ffd319", "#ff2975"]]);
+
+// ---------- map: real geometry if d3 + world-atlas load, graticule otherwise ----------
+(async () => {
+  const el = $("#map"); if (!window.d3) return;
+  const W = 760, H = 400, proj = d3.geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], { type: "Sphere" }), path = d3.geoPath(proj);
+  const svg = d3.select(el).append("svg").attr("viewBox", `0 0 ${W} ${H}`);
+  svg.append("path").attr("class", "sphere").attr("d", path({ type: "Sphere" }));
+  svg.append("path").attr("class", "grat").attr("d", path(d3.geoGraticule10()));
+  try {
+    const [topo] = await Promise.all([fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json").then((r) => r.json()), import("https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm").then((m) => (window.topojson = m))]);
+    svg.append("g").selectAll("path").data(topojson.feature(topo, topo.objects.countries).features).join("path").attr("class", "land").attr("d", path);
+  } catch (e) { /* offline: graticule only */ }
+  const home = [-95, 38];
+  const pts = [[-122, 37, 9], [-74, 40.7, 6], [4.9, 52.4, 8], [116, 39.9, 7], [13.4, 52.5, 5], [23.3, 42.7, 5], [37.6, 55.8, 5], [-0.1, 51.5, 4], [-46.6, -23.5, 4], [77.2, 28.6, 4], [103.8, 1.35, 4], [105.8, 21, 3], [2.35, 48.9, 3], [139.7, 35.7, 3], [151.2, -33.9, 2], [28, -26.2, 2]];
+  pts.forEach(([x, y]) => svg.append("path").attr("class", "arc").attr("d", path({ type: "LineString", coordinates: [[x, y], home] })));
+  pts.forEach(([x, y, r]) => { const [px, py] = proj([x, y]); svg.append("circle").attr("class", "pt").attr("cx", px).attr("cy", py).attr("r", r * 0.9 + 1.5); });
+  const [hx, hy] = proj(home); svg.append("circle").attr("class", "home").attr("cx", hx).attr("cy", hy).attr("r", 5);
+})();
+
+// ---------- mockup switches ----------
+const titles = { overview: "Overview", decisions: "Decisions", ip: "198.51.100.89", status: "Status", palette: "Palette" };
+function show(s) {
+  document.querySelectorAll(".mkbar [data-s]").forEach((x) => x.classList.toggle("on", x.dataset.s === s));
+  document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("active", a.dataset.s === s));
+  document.querySelectorAll(".screen").forEach((x) => x.classList.toggle("on", x.id === "s-" + s));
+  $("#title").textContent = titles[s];
+}
+document.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => show(b.dataset.s)));
+document.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => {
+  document.querySelectorAll("[data-v]").forEach((x) => x.classList.toggle("on", x === b));
+  document.body.className = b.dataset.v;
+}));
+</script>
+</body>
+</html>
