@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS npm_requests (
 CREATE INDEX IF NOT EXISTS idx_npm_ts ON npm_requests(ts);
 CREATE INDEX IF NOT EXISTS idx_npm_ip ON npm_requests(client_ip);
 CREATE INDEX IF NOT EXISTS idx_npm_host ON npm_requests(host, ts);
+CREATE INDEX IF NOT EXISTS idx_npm_host_id ON npm_requests(host, id);  -- Proxy traffic filtered by host: newest first, stop at LIMIT
 CREATE INDEX IF NOT EXISTS idx_npm_ip_ts ON npm_requests(client_ip, ts);  -- per-decision "requests after the ban" counts
 
 -- One row per OPNsense filterlog line we kept

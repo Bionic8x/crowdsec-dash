@@ -794,7 +794,16 @@ view.addEventListener("click", async (e) => {
   const unban = e.target.closest("[data-unban]");
   if (unban) {
     if (!confirmInline(unban, "Really unban?")) return;
-    await api(`decisions/${unban.dataset.unban}`, { method: "DELETE" });
+    unban.disabled = true; // one DELETE per confirmed click
+    $("#unban-err")?.remove();
+    try {
+      await api(`decisions/${unban.dataset.unban}`, { method: "DELETE" });
+    } catch (err) {
+      unban.disabled = false;
+      view.insertAdjacentHTML("afterbegin", `<div class="note bad" id="unban-err"><b>Unban failed:</b> ${esc(err.message)}</div>`);
+      $("#unban-err").scrollIntoView({ block: "nearest" });
+      return;
+    }
     render();
     return;
   }

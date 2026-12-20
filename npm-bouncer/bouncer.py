@@ -124,10 +124,10 @@ class Bans:
 
     def __init__(self):
         self.ids: dict[str, set[int]] = {}
-        self.skipped = 0
+        self.skipped_ids: set[int] = set()  # active decisions we refuse to block
 
     def reset(self):
-        self.ids, self.skipped = {}, 0
+        self.ids, self.skipped_ids = {}, set()
 
     def wanted(self, d: dict) -> str | None:
         if (d.get("type") or "").lower() not in TYPES:
@@ -136,7 +136,7 @@ class Bans:
             return None
         net = to_network((d.get("scope") or "").lower(), d.get("value") or "")
         if net is None:
-            self.skipped += 1
+            self.skipped_ids.add(d.get("id"))
             return None
         return str(net.network_address) if net.num_addresses == 1 else str(net)
 
@@ -147,6 +147,7 @@ class Bans:
                 self.ids.setdefault(key, set()).add(d.get("id"))
         for d in data.get("deleted") or []:
             key = self.wanted(d)
+            self.skipped_ids.discard(d.get("id"))  # gone, so no longer skipped
             if key and key in self.ids:
                 self.ids[key].discard(d.get("id"))
                 if not self.ids[key]:
@@ -291,7 +292,7 @@ def main():
         write_status(
             ok=error is None and reload_error is None and not manual,
             error=error or reload_error or ("; ".join(manual) if manual else None),
-            banned=len(bans.ids), skipped=bans.skipped, origins=ORIGINS, types=TYPES,
+            banned=len(bans.ids), skipped=len(bans.skipped_ids), origins=ORIGINS, types=TYPES,
             last_reload=last_reload_iso, reload_pending=pending_reload, nginx_master=nginx_master(),
             map_path=map_path,
         )

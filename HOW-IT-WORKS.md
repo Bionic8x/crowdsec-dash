@@ -69,7 +69,7 @@ All in `dashboard/app/collectors/`. Each is an `async def run()` loop started fr
 ### `npm_logs.py`: tailing files without losing your place
 - One regex (`LINE`) matches NPM's log format. The comment above it maps each part back to the nginx `log_format`.
 - For each file it stores `inode:offset:fingerprint` in the `kv` table, the fingerprint being a hash of the file's first bytes. A file smaller than the offset was truncated; a new inode *and* different first bytes means it was rotated. Either way it starts over from the top. (Checking the inode alone isn't enough on Unraid: `/mnt/user` can hand out new inode numbers after a reboot.)
-- Query-string values that look like credentials (`api_key=`, `token=`…) are stored as `REDACTED`.
+- Query-string values that look like credentials (`api_key=`, `token=`…) are stored as `REDACTED`, in the request path and the referer.
 - It only reads up to the last complete newline, so a half-written line is picked up on the next pass.
 - `via_cf` is set when the client IP is a Cloudflare edge address. That's the "real IP not restored" warning.
 

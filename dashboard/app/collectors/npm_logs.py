@@ -19,7 +19,8 @@ Unraid: /mnt/user (shfs) can hand out new inode numbers after a reboot, and trus
 the inode alone would re-import - and double count - whole log files.
 
 Query-string values that look like credentials (api_key=, token=, ...) are replaced
-with REDACTED before storing, so the dashboard doesn't become a store of session tokens.
+with REDACTED before storing (in the request path and the referer), so
+the dashboard doesn't become a store of session tokens.
 """
 import asyncio
 import glob
@@ -79,7 +80,7 @@ def parse_line(line: str, proxy_host_id=None):
         length = 0
     return (
         parse_nginx_time(g["time"]), host, g["method"], g["scheme"], redact_uri(g["uri"])[:2000], int(g["status"]),
-        g["upstream"], client, length, g["ua"][:500], g["referer"][:500], g["sentto"],
+        g["upstream"], client, length, g["ua"][:500], redact_uri(g["referer"])[:500], g["sentto"],
         int(cloudflare.is_cloudflare_ip(client)), proxy_host_id, geo["country"], geo["lat"], geo["lon"],
         int(geoip.is_private(client)),
     )

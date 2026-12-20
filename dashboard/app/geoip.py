@@ -29,6 +29,7 @@ except ImportError:  # pragma: no cover - lets the app run (without geo) if the 
 
 _city = None
 _asn = None
+_loaded = None  # _signature() of the files behind _city and _asn
 
 FILES = {"city": "dbip-city-lite.mmdb", "asn": "dbip-asn-lite.mmdb"}
 
@@ -63,9 +64,19 @@ def _download(kind: str, dest: str):
     return False
 
 
+def _signature(path: str):
+    """Changes when the file is replaced. None = no such file."""
+    try:
+        st = os.stat(path)
+    except FileNotFoundError:
+        return None
+    return st.st_mtime_ns, st.st_size
+
+
 def init():
-    """Load (and if needed download) the databases. Safe to call again to reload."""
-    global _city, _asn
+    """Load (and if needed download) the databases. Called hourly: files that haven't changed
+    stay open and the lookup cache is kept."""
+    global _city, _asn, _loaded
     st = status.status["geoip"]
     st["enabled"] = True
     if maxminddb is None:
@@ -80,9 +91,14 @@ def init():
     try:
         cpath = os.path.join(settings.geoip_dir, FILES["city"])
         apath = os.path.join(settings.geoip_dir, FILES["asn"])
-        _city = maxminddb.open_database(cpath) if os.path.exists(cpath) else None
-        _asn = maxminddb.open_database(apath) if os.path.exists(apath) else None
-        lookup.cache_clear()
+        found = (_signature(cpath), _signature(apath))
+        if found != _loaded:
+            city = maxminddb.open_database(cpath) if found[0] else None
+            asn = maxminddb.open_database(apath) if found[1] else None
+            # Don't close() the old readers: a lookup in another thread may still be using one.
+            # They are freed when the last reference goes.
+            _city, _asn, _loaded = city, asn, found
+            lookup.cache_clear()
         if _city:
             status.ok("geoip", city_db=cpath, asn_db=apath if _asn else None)
         else:
